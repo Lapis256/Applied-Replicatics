@@ -36,6 +36,7 @@ import dev.lapis256.apprep.api.connector.ReplicationConnectorExtension
 import dev.lapis256.apprep.api.connector.ReplicationConnectorExtensionContext
 import dev.lapis256.apprep.api.connector.ReplicationConnectorExtensions
 import dev.lapis256.apprep.api.connector.ReplicationConnectorUpgrades
+import dev.lapis256.apprep.api.connector.ReplicatorCapacities
 import dev.lapis256.apprep.api.extension.getCodec
 import dev.lapis256.apprep.api.extension.putCodec
 import dev.lapis256.apprep.api.replication.matter_network.MatterNetworkListener
@@ -202,13 +203,13 @@ class ReplicationConnectorLogic(gridNode: IManagedGridNode, val host: Replicatio
             }
 
             val matterNetwork = host.matterNetwork ?: return false
-            val replicatorCount = matterNetwork.replicators.size
-            if (replicatorCount == 0) {
+            val replicatorCapacity = ReplicatorCapacities.getTotalCapacity(matterNetwork)
+            if (replicatorCapacity == 0) {
                 return false
             }
 
             // Match Replication's own worker accounting: every SINGLE task reserves one
-            // Replicator, while MULTIPLE tasks only occupy the workers currently assigned.
+            // Replicator slot, while MULTIPLE tasks only occupy the workers currently assigned.
             val reservedReplicators = matterNetwork.taskManager.pendingTasks.values.sumOf { task ->
                 if (task.mode == IReplicationTask.Mode.SINGLE) {
                     1
@@ -217,7 +218,7 @@ class ReplicationConnectorLogic(gridNode: IManagedGridNode, val host: Replicatio
                 }
             }
 
-            return reservedReplicators < replicatorCount
+            return reservedReplicators < replicatorCapacity
         }
 
         override fun getAvailablePatterns(): List<IPatternDetails> = patterns
